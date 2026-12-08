@@ -1,0 +1,35 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "gledach-cmp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-11-01",
+  "send_metrics": false,
+  // Workers Logs may be stored outside the EU unless an (Enterprise) Customer Metadata Boundary is set.
+  // We keep observability off and never log personal data. See docs/cloudflare-eu-data.md.
+  "observability": { "enabled": false },
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // The Worker handles every request so it can set cache/security headers on the banner.
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "gledach-cmp",
+      // Create with EU jurisdiction (data stored & processed only in the EU; cannot be changed later):
+      //   pnpm wrangler d1 create gledach-cmp --jurisdiction eu
+      // (A location hint such as --location weur is ignored when a jurisdiction is set and is NOT a guarantee.)
+      // Then paste the returned database_id here.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Optional: per-consent-ID rate limiting (simulated locally).
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
+  ],
+  // Daily purge of consent records older than each site's retention_days.
+  "triggers": { "crons": ["17 3 * * *"] }
+  // Secrets (never commit): wrangler secret put CONSENT_PEPPER ; wrangler secret put ADMIN_TOKEN
+}
