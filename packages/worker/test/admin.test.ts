@@ -88,6 +88,23 @@ describe("admin API enforcement per role", () => {
   });
 });
 
+describe("team management uses the same roles (Better Auth organization endpoints)", () => {
+  const auth = (path: string, u: U, body: unknown) => call(`/api/auth/organization/${path}`, { method: "POST", cookie: u.cookie, body: JSON.stringify(body) });
+  it("editors and viewers cannot invite; admins can", async () => {
+    expect((await auth("invite-member", users.editor!, { email: "x1@a.test", role: "viewer", organizationId: orgA })).status).toBe(403);
+    expect((await auth("invite-member", users.viewer!, { email: "x2@a.test", role: "viewer", organizationId: orgA })).status).toBe(403);
+    expect((await auth("invite-member", users.admin!, { email: "x3@a.test", role: "editor", organizationId: orgA })).status).toBe(200);
+  });
+  it("admins cannot make anyone owner; editors cannot change roles", async () => {
+    const m = await env.DB.prepare("SELECT id FROM member WHERE organizationId = ? AND userId = ?").bind(orgA, users.viewer!.userId).first<{ id: string }>();
+    expect((await auth("update-member-role", users.admin!, { memberId: m!.id, role: "owner", organizationId: orgA })).status).toBe(403);
+    expect((await auth("update-member-role", users.editor!, { memberId: m!.id, role: "admin", organizationId: orgA })).status).toBe(403);
+  });
+  it("outsiders cannot invite into another organization", async () => {
+    expect((await auth("invite-member", outsider, { email: "x4@a.test", role: "viewer", organizationId: orgA })).status).toBeGreaterThanOrEqual(400);
+  });
+});
+
 describe("tenant isolation & authentication", () => {
   it("401 without a session", async () => {
     expect((await api("/me", null)).status).toBe(401);
