@@ -15,7 +15,7 @@ business.
 
 | Component | Used for | EU control available on Free/Paid? | Guarantee |
 |---|---|---|---|
-| **D1** with `jurisdiction: "eu"` | consent log, site config | **Yes** (all plans) | DB "only runs and stores data within" the EU. Must be set **at creation**; cannot be changed later. |
+| **D1** with `jurisdiction: "eu"` | consent log, site config, config snapshots, audit log, **dashboard users, sessions, organizations, TOTP secrets, auth rate-limit counters** (Better Auth) | **Yes** (all plans) | DB "only runs and stores data within" the EU. Must be set **at creation**; cannot be changed later. |
 | D1 with `--location weur` only | – | Yes | **Not a guarantee** ("does not guarantee that D1 runs in your preferred location"). Don't rely on it. |
 | **R2** bucket with jurisdiction `eu` | consent-log exports, scanner reports (later) | **Yes** | "guarantee objects in a bucket are stored within a specific jurisdiction"; access via `https://<ACCOUNT_ID>.eu.r2.cloudflarestorage.com` or binding with `jurisdiction = "eu"`. |
 | **Durable Objects** via `env.NS.jurisdiction("eu")` | rate limiting / counters (later) | **Yes** | Object "only runs and stores data" in the EU. **But** the `DurableObjectId` itself is logged outside the jurisdiction for billing/debugging. |
@@ -27,7 +27,8 @@ business.
 | **Regional Services** (TLS termination + Workers only in EU DCs) | – | **No – Enterprise add-on** | Part of the Data Localization Suite, "Enterprise-only paid add-on". |
 | **Customer Metadata Boundary** (logs/analytics in EU) | – | **No – Enterprise add-on** | idem |
 | **Geo Key Manager** (TLS private keys in EU) | – | **No – Enterprise add-on** | idem |
-| Static assets / CDN cache of `gledach-cmp.js` | banner script | n/a | Cached globally – fine, contains no personal data. |
+| Static assets / CDN cache of `gledach-cmp.js` | banner script, dashboard bundle | n/a | Cached globally – fine, contains no personal data. |
+| Dashboard requests (login, admin API) | admins | **No** (same as Worker execution) | Transit/processing at the PoP nearest to the admin; storage only in the EU D1. Admin session IP + user agent are stored in D1 (security purpose). |
 
 ## What IS guaranteed on Free/Paid
 

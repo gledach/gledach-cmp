@@ -1,4 +1,4 @@
-# Compliance checklist – gledach CMP phase 1
+# Compliance checklist – gledach CMP (phase 2)
 
 > **Software enables compliance; it does not create it.** gledach CMP gives a site operator the technical means to
 > collect, record and honour consent. Whether a concrete website is compliant also depends on correct service
@@ -6,7 +6,7 @@
 > **This is not legal advice.** Have a lawyer or data protection officer review the configuration, the cookie
 > declaration and the privacy policy before relying on it commercially. Sources: [`legal-research.md`](legal-research.md).
 
-Legend: ✅ implemented & tested · 🟡 implemented, needs operator action · 🔲 roadmap / out of scope for phase 1
+Legend: ✅ implemented & tested · 🟡 implemented, needs operator action · 🔲 roadmap / not built yet
 
 ## A. Before any choice
 
@@ -48,10 +48,10 @@ Legend: ✅ implemented & tested · 🟡 implemented, needs operator action · �
 |---|---|---|---|---|---|
 | D1 | Withdrawal as easy as consent, from every page | GDPR Art. 7(3), DSK Rn. 61–62, 126, EDPB TF Type I | Floating re-open button (bottom-left) on every page + `gledachCMP.open()` / `withdraw()` for a privacy-policy link; one click on "Alle ablehnen" withdraws | e2e "Reopen and withdraw" | ✅ |
 | D2 | Withdrawal actually stops processing | GDPR Art. 7(3) | On revocation: delete configured cookies (`cookies: ["_ga*"]`) on host + parent domains, update Consent Mode, reload page so running scripts stop | e2e (no new hits, `_fa_id`/`_fp_id` gone) | ✅ (third-party cookies on other domains cannot be deleted by a first-party script) |
-| D3 | Demonstrate consent | GDPR Art. 7(1), CNIL | POST `/v1/consent` with consent ID, server timestamp, banner/config/policy version, choices, services, method, GPC flag; history retrievable via `GET /v1/consent/:id` | worker tests | ✅ |
+| D3 | Demonstrate consent | GDPR Art. 7(1), CNIL | POST `/v1/consent` with consent ID, server timestamp, banner/config/policy version, choices, services, method, GPC flag; full history per consent ID exportable as JSON (with the exact published config snapshots shown) or CSV from the dashboard; publish history (`config_versions`) is immutable | worker tests "exports proof of consent…", e2e dashboard proof export | ✅ |
 | D4 | Data minimisation in the log | GDPR Art. 5(1)(c), 25 | No IP by default (`ip_mode=none`; opt-in `/24`/`/48` or daily-salted hash); UA family only; consent ID stored as HMAC with secret pepper; no cookies on the API call (`credentials: omit`) | worker tests "stores a pseudonymised record without IP or full UA" | ✅ |
 | D5 | Storage limitation of proof | GDPR Art. 5(1)(e) | Daily cron purges records older than `retention_days` (default 1095 days ≈ German 3-year limitation period – confirm with lawyer) | worker test "retention purge" | ✅ 🟡 |
-| D6 | Re-ask when purposes/policy change | GDPR Art. 4(11) "specific", EDPB 05/2020 | `policyVersion` stored in the record; mismatch → banner again, previous choices **not** applied | unit + e2e "Policy version bump" | ✅ |
+| D6 | Re-ask when purposes/policy change | GDPR Art. 4(11) "specific", EDPB 05/2020 | `policyVersion` stored in the record; mismatch → banner again, previous choices **not** applied. Dashboard *Publish* with "New policy version" bumps it; config endpoint always revalidates, so it is live immediately | unit + e2e "Policy version bump", e2e dashboard "policy bump makes the banner ask again" | ✅ 🟡 (editor must tick it when purposes/recipients change) |
 | D7 | Limited consent lifetime / don't nag after refusal | EDPB 05/2020, CNIL (6 months), VG Hannover (repeated banners = pressure), Digital Omnibus drafts (4–6 months) | `expiryDays` default 365; a full rejection is respected for `rejectReaskDays` default 180 | unit tests | ✅ |
 | D8 | Consent Mode update on every change | Google consent guide | `gtag('consent','update', …)` before activating tags; mapping statistics→analytics_storage, marketing→ad_*, preferences→functionality/personalization | e2e ordering check | ✅ |
 | D9 | Per-embed consent for external media | DSK Rn. 121, EDPB 05/2020 granularity | Placeholder names provider and third-country transfer; "Inhalt laden" loads only that embed; "immer erlauben" stores a per-service grant (logged with method `embed`) | e2e "Per-embed consent" | ✅ |
@@ -64,14 +64,19 @@ Legend: ✅ implemented & tested · 🟡 implemented, needs operator action · �
 | E2 | GPC is never treated as consent | ePD Art. 5(3) opt-in | Absence of GPC changes nothing; banner always shown | – | ✅ |
 | E3 | Consent records stay in the EU | GDPR Ch. V, Schrems II | D1 created with `--jurisdiction eu`; no KV; observability off | [`cloudflare-eu-data.md`](cloudflare-eu-data.md) | 🟡 (must be created with jurisdiction) |
 | E4 | Processor contract & transparency for Cloudflare | GDPR Art. 28, 13 | Accept Cloudflare DPA; list Cloudflare (US parent, SCCs/DPF) in privacy policy | – | 🟡 |
-| E5 | Admin access to proof data protected | GDPR Art. 32 | Bearer token (secret), constant-time compare; to be replaced by Cloudflare Access | worker tests | ✅ 🔲 (Access) |
+| E5 | Admin access to proof data protected | GDPR Art. 5(1)(f), 32 | Better Auth login (verified e-mail, optional TOTP 2FA, rate-limited, HttpOnly/SameSite cookies) + organization roles owner/admin/editor/viewer enforced on every admin route; tenant isolation (404 for non-members); exports only for editor+; audit log; optional Cloudflare Access layer. Bearer token removed | worker tests (permission matrix, isolation, CSRF, 2FA, rate limit, Access JWT), e2e RBAC + 2FA | ✅ 🟡 (production mail transport, Workers Paid) |
+| E5a | Admin data in the EU | GDPR Ch. V | Users, sessions, orgs, TOTP secrets in the same EU-jurisdiction D1; no KV; no third-party auth service | [`admin-auth.md`](admin-auth.md) | ✅ 🟡 |
+| E5b | Config injection hardening | GDPR Art. 32 | Server-side whitelist of theme values (colours, radius, font), http(s)/relative URLs only, service/cookie IDs; banner re-checks theme values and link URLs | worker + banner tests | ✅ |
 | E6 | Accessibility of the banner | EAA / BFSG (from 28 Jun 2025), WCAG 2.1 AA | ARIA dialog, focus trap, keyboard, visible focus ring, 44 px targets, `prefers-reduced-motion` | e2e focus-trap test | ✅ (axe audit 🔲) |
 | E7 | IAB TCF 2.2 | – | Not built (optional module) | `roadmap.md` | 🔲 |
-| E8 | Automatic tracker blocking & cookie scanner | DSK Rn. 120 (complete service list) | Not built; operator must tag scripts manually | `roadmap.md` | 🔲 |
+| E8 | Complete, accurate service list | DSK Rn. 118–120, GDPR Art. 13 | `gledach-scan` crawls before/after consent, classifies via Open Cookie Database (Apache-2.0) + curated hosts, flags non-necessary items before consent (incl. Google Fonts, LG München I 3 O 17493/20), generates DE/EN declaration and a dashboard import | scanner unit + headless integration tests on `examples/demo` and `bad.html` | ✅ 🟡 (snapshot only; review unclassified items) |
+| E9 | Automatic tracker blocking (without manual tagging) | DSK Rn. 121 | Not built; operator must tag scripts manually (scanner finds what was missed) | `roadmap.md` | 🔲 |
 
 ## Operator checklist (per site, before go-live)
 
-- [ ] D1 database created with `--jurisdiction eu`; secrets `CONSENT_PEPPER`, `ADMIN_TOKEN` set via `wrangler secret put`.
+- [ ] D1 database created with `--jurisdiction eu`; secrets `CONSENT_PEPPER`, `BETTER_AUTH_SECRET` set via `wrangler secret put`; `BETTER_AUTH_URL` is the https origin; `MAIL_TRANSPORT` is **not** `dev-outbox`.
+- [ ] Admin accounts use 2FA; clients get the least role they need (viewer/editor); `INVITE_ONLY=true` once your own account exists.
+- [ ] `gledach-scan <site> --fail-on-violation` passes; declaration reviewed and imported; unclassified items resolved.
 - [ ] Every non-essential script / pixel / iframe on every page is converted to `type="text/plain"` / `data-src` with the right `data-category`.
 - [ ] Banner script is the **first** script in `<head>`, loaded synchronously.
 - [ ] Service list complete (name, provider, purpose, duration, third country, cookies).

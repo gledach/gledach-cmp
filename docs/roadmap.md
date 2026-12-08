@@ -1,21 +1,28 @@
 # Roadmap
 
-Phase 1 (this repo state): banner, blocking, Consent Mode v2, GPC, consent logging API, tests, docs.
+Phase 1 ✅ banner, blocking, Consent Mode v2, GPC, consent logging API, tests, docs.
 
 ## Phase 2 – operations
-- [ ] **Admin dashboard** (Workers static assets + Cloudflare Access): sites, allowed origins, theming, texts,
-      services, policy versioning with "re-ask" button, consent-log search/export (CSV to R2 EU bucket), statistics
-      (aggregate accept/reject rates only).
-- [ ] Replace bearer `ADMIN_TOKEN` with Cloudflare Access (JWT validation) and per-user roles.
-- [ ] Erasure / access requests (Art. 15/17): `DELETE /v1/consent/:id` and export by consent ID.
-- [ ] Edge caching of `/v1/config` via Cache API + purge on publish.
+- [x] **Admin dashboard** served by the Worker: organizations/team, sites, origins, texts DE/EN, services, theming
+      with live preview, publish with policy versioning / re-consent, consent-log search, proof export (JSON/CSV),
+      aggregate stats, audit log.
+- [x] **Better Auth** login (verified e-mail, optional TOTP 2FA, DB-backed rate limits), organizations with roles
+      owner/admin/editor/viewer enforced per route; Cloudflare Access as optional extra layer; bearer token removed.
+- [x] Config publishing live immediately (ETag revalidation) + immutable versioned config URLs.
+- [x] **Cookie/tracker scanner** CLI (Playwright) with Open Cookie Database classification and declarations.
+- [ ] Production **mail transport** (Cloudflare Email Service or EU provider) behind `src/mailer.ts`; password reset UI.
+- [ ] Erasure / access requests (Art. 15/17) by consent ID from the dashboard (export exists; deletion missing).
+- [ ] Async CSV export of the whole log to an **R2 EU** bucket for large sites.
+- [ ] QR code for TOTP setup (currently manual key + otpauth URI); WebAuthn/passkeys; SSO (OIDC/SAML) for client orgs.
+- [ ] Owner-transfer UI; organization deletion UI; session list/revoke UI.
+- [ ] Optional Cache API layer for `/v1/config` if D1 read volume grows (currently revalidated on each view).
 - [ ] Deploy pipeline (GitHub Actions, `wrangler deploy`), staging + production environments, D1 migrations in CI.
 - [ ] axe-core accessibility audit in Playwright; Firefox/WebKit e2e projects.
 
 ## Phase 3 – automation
-- [ ] **Cookie/tracker scanner**: headless crawl (Cloudflare Browser Run) that lists cookies, localStorage and
-      third-party requests per page, classifies them against an open tracker database, and generates the cookie
-      declaration + suggested service config. Results stored in R2 (EU jurisdiction).
+- [ ] Scheduled scans on **Cloudflare Browser Rendering** (`@cloudflare/playwright`) from the Worker, reports in
+      D1/R2 (EU), diff + e-mail on new trackers; check Browser Rendering data location first.
+- [ ] Scanner: Firefox/WebKit profiles, consent-reject pass (verify nothing loads after "reject"), iframe cookies.
 - [ ] **Auto-blocking** of known trackers (MutationObserver/`createElement` interception for scripts inserted
       before tagging), opt-in per site.
 - [ ] Cookie declaration embed (`<div data-gledach-declaration>`), generated from scanner + config.

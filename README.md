@@ -7,15 +7,17 @@ built by [gledach](https://gledach.de) on Cloudflare Workers with consent record
 > consent. Compliance of a concrete website also depends on its configuration, texts, privacy policy and embedded
 > services. Have a lawyer or data protection officer review your setup before relying on it commercially.
 
-## What's in phase 1
+## What's inside
 
 | Package | What |
 |---|---|
 | [`packages/banner`](packages/banner) | `gledach-cmp.js` – vanilla TypeScript, **zero runtime dependencies**, single IIFE, **~9.2 KB gzipped** (CI budget 15 KB). Shadow DOM UI, DE/EN, accessible, script/iframe blocking, Google Consent Mode v2, GPC. |
-| [`packages/worker`](packages/worker) | Cloudflare Worker API + D1 (EU jurisdiction): versioned site config, proof-of-consent log, admin lookup, immutable banner delivery, retention purge cron. |
+| [`packages/worker`](packages/worker) | Cloudflare Worker API + D1 (EU jurisdiction): versioned site config, proof-of-consent log, immutable banner delivery, retention purge cron, **Better Auth** login (organizations, roles, optional TOTP 2FA) and the role-checked **admin API**. |
+| [`packages/dashboard`](packages/dashboard) | Admin dashboard (Preact, 14.7 KB gzip) served by the Worker at `/admin/`: organizations & team, sites, texts DE/EN, services, theming with live preview, publish/re-consent, consent log + proof export, stats. |
+| [`packages/scanner`](packages/scanner) | `gledach-scan` CLI: Playwright crawl before/after consent, Open Cookie Database classification, violations, cookie declaration (JSON for the dashboard + DE/EN Markdown/HTML). |
 | [`examples/demo`](examples/demo) | Demo page with a fake tracker, fake pixel, gtag stub and YouTube embed + a tiny Node server that mimics the API (used by e2e tests). |
-| [`e2e`](e2e) | Playwright tests proving that nothing fires before consent. |
-| [`docs`](docs) | [Legal research](docs/legal-research.md) · [Compliance checklist](docs/compliance-checklist.md) · [Cloudflare EU data](docs/cloudflare-eu-data.md) · [Roadmap](docs/roadmap.md) |
+| [`e2e`](e2e) | Playwright tests proving that nothing fires before consent, plus dashboard flows against the real Worker. |
+| [`docs`](docs) | [Legal research](docs/legal-research.md) · [Compliance checklist](docs/compliance-checklist.md) · [Cloudflare EU data](docs/cloudflare-eu-data.md) · [Dashboard auth & roles](docs/admin-auth.md) · [Roadmap](docs/roadmap.md) |
 
 ## Architecture
 
@@ -24,7 +26,7 @@ built by [gledach](https://gledach.de) on Cloudflare Workers with consent record
  ┌──────────────────────────────┐   GET /v1/banner/0.1.0/gledach-cmp.js  ┌────────────────────────────┐
  │ <script gledach-cmp.js>      │ ─────────────────────────────────────▶ │ Worker (global edge)       │
  │  1. gtag consent default     │   (immutable, cached worldwide)        │  • static assets (banner)  │
- │  2. read cookie gledach_consent   GET /v1/config/:site (ETag, 60s)    │  • /v1/config  ──┐         │
+ │  2. read cookie gledach_consent   GET /v1/config/:site (ETag, revalid.)│  • /v1/config  ──┐         │
  │  3. show banner / apply      │ ─────────────────────────────────────▶ │  • /v1/consent ──┼──▶ D1   │
  │  4. activate text/plain tags │   POST /v1/consent (text/plain,        │  • cron purge  ──┘  (EU    │
  │  5. gtag consent update      │   keepalive, no cookies)               │                jurisdiction)│
@@ -35,6 +37,22 @@ built by [gledach](https://gledach.de) on Cloudflare Workers with consent record
   `{ id: <random UUID>, ts, cv: configVersion, pv: policyVersion, bv: bannerVersion, c: {categories}, s: {services}, gpc, m: method }`.
 - The API stores `HMAC(CONSENT_PEPPER, siteId:consentId)`, server timestamp, versions, choices, GPC flag and the
   UA family. **No IP address by default.**
+- Admins use the same Worker: `/admin/` (dashboard), `/api/auth/*` (Better Auth), `/admin/api/*` (role-checked
+  admin API). Users, sessions and organizations are stored in the same EU D1. Details: [docs/admin-auth.md](docs/admin-auth.md).
+
+## Dashboard, publishing and re-consent
+
+- **Organizations** own sites; members have roles **owner / admin / editor / viewer**, enforced on every admin
+  API route (see the matrix in [docs/admin-auth.md](docs/admin-auth.md)).
+- Edits go to a **draft**. *Publish* snapshots it as a new immutable `configVersion` (`config_versions` table,
+  also served at `/v1/config/:site/v/:version` with immutable caching). Ticking *"New policy version"* also bumps
+  `policyVersion` → every visitor is asked again.
+- `/v1/config/:site` is served with `Cache-Control: public, max-age=0, must-revalidate` + ETag
+  (`"configVersion-policyVersion"`): browsers and the edge revalidate on every page view (cheap 304), so a
+  publish is live immediately without a cache purge.
+- **Consent log** per site with search by consent ID (via its HMAC), **proof-of-consent export** (JSON incl. the
+  exact published config snapshots the visitor saw, or CSV), **stats** with aggregates only.
+- **Scanner** results (`declaration.json`) can be imported into a site's services.
 
 ## Embed snippet
 
@@ -96,7 +114,19 @@ await gledachCMP.ready;
 }
 ```
 
-`configVersion` and `policyVersion` are columns; bump `policyVersion` and every visitor is asked again.
+`configVersion` and `policyVersion` are set by the dashboard's *Publish*; bump `policyVersion` and every visitor is asked again.
+
+## Cookie scanner
+
+```bash
+pnpm --filter @gledach/cmp-scanner build
+node packages/scanner/bin/gledach-scan.mjs https://www.example.de --max-pages 30 --fail-on-violation
+```
+
+Crawls sitemap + same-origin links, records cookies, storage and third-party requests **before** (fresh profile per
+page) and **after** accepting, classifies them with the bundled [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database)
+(Apache-2.0) and a curated host list, flags anything non-necessary before consent and writes the cookie declaration.
+See [packages/scanner/README.md](packages/scanner/README.md).
 
 ## How the legal rules are met (short version)
 
@@ -111,7 +141,9 @@ Full mapping with sources: **[docs/compliance-checklist.md](docs/compliance-chec
   non-EU processing on the first layer; provider, duration, third country per service in layer 2.
 - **Withdrawal as easy as consent** (Art. 7(3), DSK Rn. 126): floating button on every page, `gledachCMP.withdraw()`;
   revoked cookies deleted, page reloaded, Consent Mode updated.
-- **Proof of consent** (Art. 7(1)) with **minimisation** (Art. 5, 25): pseudonymous, peppered consent key, no IP.
+- **Proof of consent** (Art. 7(1)) with **minimisation** (Art. 5, 25): pseudonymous, peppered consent key, no IP;
+  export per consent ID with the config snapshot shown to the visitor; access only for authenticated, authorised
+  organization members (Art. 32), audited.
 - **Re-consent** on policy change; 12-month lifetime; refusals respected for 6 months.
 - **Google Consent Mode v2**: defaults denied before any tag (+ `wait_for_update`), `update` on every choice; Basic
   mode by default (Google tags blocked until consent) because Advanced mode is risky under § 25 TDDDG.
@@ -134,10 +166,10 @@ Requirements: Node ≥ 20, pnpm 10.
 
 ```bash
 pnpm install
-pnpm build            # banner (esbuild + size budget) → worker dry-run bundle
-pnpm test             # vitest: banner (happy-dom) + worker (workerd via @cloudflare/vitest-plugin)
+pnpm build            # banner (size budget) + dashboard → worker/public, scanner, worker dry-run bundle
+pnpm test             # vitest: banner (happy-dom), worker (workerd), dashboard helpers, scanner (incl. headless scan of the demo)
 pnpm exec playwright install chromium
-pnpm test:e2e         # Playwright against examples/demo
+pnpm test:e2e         # Playwright: examples/demo + dashboard against the real Worker (wrangler dev, fresh local D1)
 pnpm check            # everything
 node examples/demo/server.mjs   # open http://localhost:4173
 ```
@@ -149,8 +181,12 @@ cd packages/worker
 cp .dev.vars.example .dev.vars   # fill with random values; never commit
 pnpm wrangler d1 migrations apply gledach-cmp --local
 pnpm wrangler d1 execute gledach-cmp --local --file seed/demo.sql
-pnpm dev
+pnpm dev                         # dashboard: http://localhost:8787/admin/
 ```
+
+With `MAIL_TRANSPORT=dev-outbox` (local only) the verification link is at
+`http://localhost:8787/admin/api/dev/outbox?to=you@example.com`. The seeded `demo` site has no organization; to
+manage it in the dashboard run `pnpm wrangler d1 execute gledach-cmp --local --command "UPDATE sites SET organization_id='<org id>' WHERE id='demo'"`.
 
 ### Deploying (not done yet)
 
@@ -158,9 +194,13 @@ pnpm dev
 pnpm wrangler d1 create gledach-cmp --jurisdiction eu   # paste database_id into wrangler.jsonc
 pnpm wrangler d1 migrations apply gledach-cmp --remote
 pnpm wrangler secret put CONSENT_PEPPER                  # random ≥ 32 bytes
-pnpm wrangler secret put ADMIN_TOKEN
-pnpm --filter @gledach/cmp-worker build && pnpm wrangler deploy
+pnpm wrangler secret put BETTER_AUTH_SECRET              # random ≥ 32 bytes
+# wrangler.jsonc vars: BETTER_AUTH_URL=https://cmp.gledach.de, MAIL_TRANSPORT (never dev-outbox), INVITE_ONLY, ORG_CREATORS
+pnpm build && pnpm --filter @gledach/cmp-worker exec wrangler deploy
 ```
+
+Workers **Paid** plan recommended (password hashing exceeds the Free plan's 10 ms CPU limit).
+Optional: put Cloudflare Access in front of `/admin*` and `/api/auth*` (see docs/admin-auth.md).
 
 ## License
 
