@@ -3,6 +3,8 @@
   "name": "gledach-cmp",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
+  // Better Auth needs AsyncLocalStorage (node:async_hooks).
+  "compatibility_flags": ["nodejs_compat"],
   "send_metrics": false,
   // Workers Logs may be stored outside the EU unless an (Enterprise) Customer Metadata Boundary is set.
   // We keep observability off and never log personal data. See docs/cloudflare-eu-data.md.
@@ -30,6 +32,19 @@
     { "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 30, "period": 60 } }
   ],
   // Daily purge of consent records older than each site's retention_days.
-  "triggers": { "crons": ["17 3 * * *"] }
-  // Secrets (never commit): wrangler secret put CONSENT_PEPPER ; wrangler secret put ADMIN_TOKEN
+  "triggers": { "crons": ["17 3 * * *"] },
+  "vars": {
+    // Public origin of this Worker (cookies, auth callbacks, invitation links), e.g. "https://cmp.gledach.de".
+    "BETTER_AUTH_URL": "",
+    // "none" in production until a real mail transport is configured. NEVER "dev-outbox" in production.
+    "MAIL_TRANSPORT": "none",
+    // "true" → only e-mail addresses with a pending invitation can sign up.
+    "INVITE_ONLY": "false",
+    // Comma-separated e-mails allowed to create organizations (empty = any verified user).
+    "ORG_CREATORS": "",
+    // Optional Cloudflare Access extra layer (both required to enable): team domain + application AUD tag.
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  }
+  // Secrets (never commit): wrangler secret put CONSENT_PEPPER ; wrangler secret put BETTER_AUTH_SECRET
 }

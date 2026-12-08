@@ -11,7 +11,13 @@ export default defineConfig({
         wrangler: { configPath: "./wrangler.jsonc" },
         miniflare: {
           // Synthetic test values only – real secrets live in `wrangler secret`.
-          bindings: { CONSENT_PEPPER: "test-pepper-not-a-secret", ADMIN_TOKEN: "test-admin-token", TEST_MIGRATIONS: migrations },
+          bindings: {
+            CONSENT_PEPPER: "test-pepper-not-a-secret",
+            BETTER_AUTH_SECRET: "test-better-auth-secret-not-a-real-secret-0123456789",
+            BETTER_AUTH_URL: "https://cmp.test",
+            MAIL_TRANSPORT: "dev-outbox",
+            TEST_MIGRATIONS: migrations,
+          },
         },
       };
     }),

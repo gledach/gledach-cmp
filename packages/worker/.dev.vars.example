@@ -1,4 +1,7 @@
 # Copy to .dev.vars for local `wrangler dev` (never commit .dev.vars). Generate random values, e.g.
-#   node -e "console.log(crypto.randomUUID()+crypto.randomUUID())"
+#   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
 CONSENT_PEPPER=
-ADMIN_TOKEN=
+BETTER_AUTH_SECRET=
+BETTER_AUTH_URL=http://localhost:8787
+# Local only: verification mails are stored in D1 and readable at /admin/api/dev/outbox?to=<email>
+MAIL_TRANSPORT=dev-outbox

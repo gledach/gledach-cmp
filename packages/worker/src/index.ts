@@ -2,30 +2,35 @@
  * gledach CMP API – Cloudflare Worker.
  *
  *   GET  /v1/health
- *   GET  /v1/config/:siteId                 public banner config (versioned, cacheable, ETag)
+ *   GET  /v1/config/:siteId                 public banner config (always revalidated via ETag → publishes are live immediately)
+ *   GET  /v1/config/:siteId/v/:configVersion  immutable snapshot of a published config version
  *   POST /v1/consent                        proof-of-consent record (GDPR Art. 7(1))
- *   GET  /v1/consent/:consentId?site=…      proof lookup (admin bearer token)
  *   GET  /v1/banner/:version/gledach-cmp.js banner script (immutable cache)
+ *   *    /api/auth/*                        Better Auth (login, sessions, organizations, 2FA)
+ *   *    /admin/api/*                       admin API (session + organization role, see src/admin.ts)
+ *   GET  /admin/*                           dashboard static assets
  *
  * Privacy rules: never log request bodies, IPs or consent IDs; store no raw IP; store only a
  * coarse UA family; consent IDs are stored as HMAC(CONSENT_PEPPER, siteId:consentId).
  */
-import { hmacHex, safeEqual, truncateIp, uaFamily } from "./util";
-import { SITE_ID_RE, UUID_RE, validateConsent } from "./validate";
+import { accessLayerOk, type AccessEnv } from "./access";
+import { handleAdminApi } from "./admin";
+import { createAuth, type AuthConfigEnv } from "./auth-config";
+import { hmacHex, truncateIp, uaFamily } from "./util";
+import { SITE_ID_RE, validateConsent } from "./validate";
 
-export interface Env {
+export interface Env extends AuthConfigEnv, AccessEnv {
   DB: D1Database;
   ASSETS?: Fetcher;
   /** Secret (wrangler secret put CONSENT_PEPPER). Required. */
   CONSENT_PEPPER?: string;
-  /** Secret (wrangler secret put ADMIN_TOKEN). Required for proof lookup. */
-  ADMIN_TOKEN?: string;
   /** Optional Workers Rate Limiting binding. */
   RATE_LIMITER?: { limit(o: { key: string }): Promise<{ success: boolean }> };
 }
 
 interface SiteRow {
   id: string;
+  organization_id: string | null;
   allowed_origins: string;
   config_json: string;
   config_version: string;
@@ -51,7 +56,7 @@ function json(data: unknown, status = 200, headers: Record<string, string> = {})
 
 async function getSite(env: Env, siteId: string): Promise<SiteRow | null> {
   return env.DB.prepare(
-    "SELECT id, allowed_origins, config_json, config_version, policy_version, ip_mode, retention_days FROM sites WHERE id = ?",
+    "SELECT id, organization_id, allowed_origins, config_json, config_version, policy_version, ip_mode, retention_days FROM sites WHERE id = ?",
   )
     .bind(siteId)
     .first<SiteRow>();
@@ -77,10 +82,20 @@ function cors(origin: string): Record<string, string> {
   };
 }
 
-async function handleConfig(req: Request, env: Env, siteId: string): Promise<Response> {
+async function handleConfig(req: Request, env: Env, siteId: string, version?: string): Promise<Response> {
   if (!SITE_ID_RE.test(siteId)) return json({ error: "not_found" }, 404);
   const site = await getSite(env, siteId);
   if (!site) return json({ error: "not_found" }, 404);
+  if (version !== undefined) {
+    if (!/^\d{1,9}$/.test(version)) return json({ error: "not_found" }, 404);
+    const snap = await env.DB.prepare("SELECT config_version, policy_version, config_json FROM config_versions WHERE site_id = ? AND config_version = ?")
+      .bind(siteId, version)
+      .first<{ config_version: string; policy_version: string; config_json: string }>();
+    if (!snap) return json({ error: "not_found" }, 404);
+    site.config_json = snap.config_json;
+    site.config_version = snap.config_version;
+    site.policy_version = snap.policy_version;
+  }
   const origin = req.headers.get("Origin");
   // Browsers send Origin on cross-origin fetch; unknown origins get no CORS headers (→ blocked by the browser).
   const corsHeaders = originAllowed(site, origin) ? cors(origin) : { Vary: "Origin" };
@@ -89,8 +104,9 @@ async function handleConfig(req: Request, env: Env, siteId: string): Promise<Res
   const headers = {
     ...corsHeaders,
     ETag: etag,
-    // Short browser cache + edge revalidation; the banner re-asks consent when policyVersion changes.
-    "Cache-Control": "public, max-age=60, s-maxage=300, stale-while-revalidate=3600",
+    // Latest config: always revalidate (cheap 304 via ETag) so a publish is live immediately.
+    // Versioned snapshot URLs never change → cache forever.
+    "Cache-Control": version !== undefined ? "public, max-age=31536000, immutable" : "public, max-age=0, must-revalidate",
   };
   if (req.headers.get("If-None-Match") === etag) return new Response(null, { status: 304, headers: { ...SECURITY_HEADERS, ...headers } });
   let cfg: Record<string, unknown> = {};
@@ -153,34 +169,6 @@ async function handleConsentPost(req: Request, env: Env): Promise<Response> {
   return json({ ok: true, receiptId, createdAt }, 201, headers);
 }
 
-async function handleConsentGet(req: Request, env: Env, consentId: string): Promise<Response> {
-  const auth = req.headers.get("Authorization") || "";
-  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  // TODO(dashboard): replace with Cloudflare Access / per-user admin auth.
-  if (!env.ADMIN_TOKEN || !token || !(await safeEqual(token, env.ADMIN_TOKEN))) return json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
-  if (!env.CONSENT_PEPPER) return json({ error: "server_misconfigured" }, 500);
-  const siteId = new URL(req.url).searchParams.get("site") || "";
-  if (!SITE_ID_RE.test(siteId) || !UUID_RE.test(consentId)) return json({ error: "invalid_request" }, 400);
-  const key = await hmacHex(env.CONSENT_PEPPER, `${siteId}:${consentId}`);
-  const { results } = await env.DB.prepare(
-    `SELECT receipt_id, created_at, client_ts, banner_version, config_version, policy_version, method, choices, services, gpc, ua_family, ip
-     FROM consent_log WHERE site_id = ? AND consent_key = ? ORDER BY created_at ASC, id ASC`,
-  )
-    .bind(siteId, key)
-    .all<Record<string, unknown>>();
-  if (!results.length) return json({ error: "not_found" }, 404);
-  return json({
-    siteId,
-    consentId,
-    records: results.map((r) => ({
-      ...r,
-      choices: JSON.parse(String(r.choices)),
-      services: JSON.parse(String(r.services)),
-      gpc: r.gpc === 1,
-    })),
-  });
-}
-
 async function handleBanner(req: Request, env: Env, version: string): Promise<Response> {
   if (!env.ASSETS) return json({ error: "not_found" }, 404);
   const url = new URL(req.url);
@@ -202,7 +190,7 @@ async function handleBanner(req: Request, env: Env, version: string): Promise<Re
 async function preflight(req: Request, env: Env, url: URL): Promise<Response> {
   const origin = req.headers.get("Origin");
   // Preflight carries no body: allow only origins configured for the referenced site (config) or for any site (consent).
-  const m = url.pathname.match(/^\/v1\/config\/([^/]+)$/);
+  const m = url.pathname.match(/^\/v1\/config\/([^/]+)(?:\/v\/\d+)?$/);
   if (m) {
     const site = await getSite(env, decodeURIComponent(m[1]!));
     if (site && originAllowed(site, origin)) return new Response(null, { status: 204, headers: cors(origin) });
@@ -224,20 +212,71 @@ export async function purgeExpired(env: Env): Promise<number> {
   return res.meta.changes ?? 0;
 }
 
+const ADMIN_HEADERS: Record<string, string> = {
+  ...SECURITY_HEADERS,
+  "Content-Security-Policy":
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self'; object-src 'none'",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Cache-Control": "no-cache",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+
+function authConfigured(env: Env): boolean {
+  return !!env.BETTER_AUTH_SECRET && env.BETTER_AUTH_SECRET.length >= 32;
+}
+
+async function handleAuth(req: Request, env: Env): Promise<Response> {
+  if (!authConfigured(env)) return json({ error: "server_misconfigured" }, 500);
+  const res = await createAuth(env).handler(req);
+  const out = new Response(res.body, res);
+  out.headers.set("Cache-Control", "no-store");
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
+async function handleAdmin(req: Request, env: Env, path: string): Promise<Response> {
+  if (path === "/admin/api/dev/outbox") {
+    // Local development/tests only: read the stubbed mails (verification links). Disabled unless MAIL_TRANSPORT=dev-outbox.
+    if (env.MAIL_TRANSPORT !== "dev-outbox" || req.method !== "GET") return json({ error: "not_found" }, 404);
+    const to = new URL(req.url).searchParams.get("to") || "";
+    const { results } = await env.DB.prepare("SELECT at, recipient, subject, kind, url FROM dev_outbox WHERE recipient = ? ORDER BY id DESC LIMIT 20").bind(to).all();
+    return json({ messages: results });
+  }
+  if (!authConfigured(env)) return json({ error: "server_misconfigured" }, 500);
+  const session = await createAuth(env).api.getSession({ headers: req.headers });
+  if (!session || !session.user.emailVerified) return json({ error: "unauthorized" }, 401);
+  return handleAdminApi(req, env, { userId: session.user.id, email: session.user.email }, path.slice("/admin/api".length));
+}
+
+async function handleAdminAssets(req: Request, env: Env, url: URL): Promise<Response> {
+  if (url.pathname === "/admin") return Response.redirect(new URL("/admin/", url.origin).toString(), 302);
+  if (!env.ASSETS) return json({ error: "not_found" }, 404);
+  const res = await env.ASSETS.fetch(req);
+  const out = new Response(res.body, res);
+  for (const [k, v] of Object.entries(ADMIN_HEADERS)) out.headers.set(k, v);
+  return out;
+}
+
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
-      if (req.method === "OPTIONS") return preflight(req, env, url);
+      if (req.method === "OPTIONS" && path.startsWith("/v1/")) return preflight(req, env, url);
       if (path === "/v1/health" && req.method === "GET") return json({ ok: true });
       const banner = path.match(BANNER_FILE_RE);
-      if (banner && (req.method === "GET" || req.method === "HEAD")) return handleBanner(req, env, banner[1]!);
-      const cfg = path.match(/^\/v1\/config\/([^/]+)$/);
-      if (cfg && req.method === "GET") return handleConfig(req, env, decodeURIComponent(cfg[1]!));
-      if (path === "/v1/consent" && req.method === "POST") return handleConsentPost(req, env);
-      const lookup = path.match(/^\/v1\/consent\/([^/]+)$/);
-      if (lookup && req.method === "GET") return handleConsentGet(req, env, decodeURIComponent(lookup[1]!));
+      if (banner && (req.method === "GET" || req.method === "HEAD")) return await handleBanner(req, env, banner[1]!);
+      const cfg = path.match(/^\/v1\/config\/([^/]+)(?:\/v\/([^/]+))?$/);
+      if (cfg && req.method === "GET") return await handleConfig(req, env, decodeURIComponent(cfg[1]!), cfg[2]);
+      if (path === "/v1/consent" && req.method === "POST") return await handleConsentPost(req, env);
+      const isAuth = path.startsWith("/api/auth/");
+      const isAdmin = path === "/admin" || path.startsWith("/admin/");
+      if (isAuth || isAdmin) {
+        if (!(await accessLayerOk(req, env))) return json({ error: "access_denied" }, 403);
+        if (isAuth) return await handleAuth(req, env);
+        if (path.startsWith("/admin/api/")) return await handleAdmin(req, env, path);
+        return await handleAdminAssets(req, env, url);
+      }
       return json({ error: "not_found" }, 404);
     } catch {
       // Deliberately no details: errors could contain personal data.
