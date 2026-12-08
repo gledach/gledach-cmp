@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>gledach CMP – Demo</title>
+  <!-- 1) Google tag stub (as in Google's snippet). -->
+  <script>window.dataLayer = window.dataLayer || []; function gtag(){ dataLayer.push(arguments); }</script>
+  <!-- 2) gledach CMP – must load synchronously, before any tag. Sets Consent Mode defaults to denied. -->
+  <script src="/gledach-cmp.js" data-site-id="demo"></script>
+  <!-- 3) Google tag – blocked until "statistics" consent (Basic Consent Mode). -->
+  <script type="text/plain" data-category="statistics" data-service="google-analytics">
+    gtag('js', new Date());
+    gtag('config', 'G-DEMO123');
+    window.__gaLoaded = true;
+  </script>
+  <style>body{font:16px/1.5 system-ui,sans-serif;max-width:760px;margin:2rem auto;padding:0 1rem}</style>
+</head>
+<body>
+  <h1>gledach CMP demo</h1>
+  <p>This page contains a fake analytics tracker, a fake marketing pixel, a Google tag stub and a YouTube embed.
+     None of them may load before consent.</p>
+
+  <!-- Fake analytics: external script, only after "statistics" consent. -->
+  <script type="text/plain" data-category="statistics" data-src="/fake-tracker.js"></script>
+  <!-- Fake marketing pixel: inline script, only after "marketing" consent. -->
+  <script type="text/plain" data-category="marketing">
+    new Image().src = '/collect?t=pixel&r=' + Math.random();
+    document.cookie = '_fp_id=pixel; Path=/; Max-Age=3600';
+  </script>
+
+  <h2>Video</h2>
+  <iframe data-src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" data-category="marketing" data-service="youtube"
+          width="560" height="315" title="Demo video" allowfullscreen></iframe>
+
+  <p><button type="button" onclick="gledachCMP.open()">Cookie-Einstellungen</button></p>
+  <p><a href="/privacy.html">Datenschutzerklärung</a> · <a href="/imprint.html">Impressum</a></p>
+</body>
+</html>
