@@ -1,0 +1,20 @@
+{
+  "name": "@gledach/cmp-dashboard",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "gledach CMP admin dashboard (Preact, served by the Worker at /admin/).",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "preact": "11.3.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

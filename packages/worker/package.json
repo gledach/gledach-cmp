@@ -16,7 +16,9 @@
     "esbuild": "0.28.2",
     "typescript": "5.9.3",
     "vitest": "4.1.12",
-    "wrangler": "4.172.0"
+    "wrangler": "4.172.0",
+    "@gledach/cmp-banner": "workspace:*",
+    "@gledach/cmp-dashboard": "workspace:*"
   },
   "dependencies": {
     "better-auth": "1.7.30",
