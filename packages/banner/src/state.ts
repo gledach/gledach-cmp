@@ -64,7 +64,7 @@ export function writeRecord(r: ConsentRecord, cfg: CmpConfig): void {
 
 export function clearRecord(cfg: CmpConfig): void {
   const domain = cfg.cookieDomain ? `; Domain=${cfg.cookieDomain}` : "";
-  document.cookie = `${COOKIE_NAME}=; Max-Age=0; Path=/${domain}`;
+  document.cookie = `${COOKIE_NAME}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/${domain}`;
 }
 
 /**
@@ -121,6 +121,6 @@ export function deleteCookies(patterns: string[]): void {
     if (name === COOKIE_NAME) continue;
     const hit = patterns.some((p) => (p.endsWith("*") ? name.startsWith(p.slice(0, -1)) : name === p));
     if (!hit) continue;
-    for (const d of domains) document.cookie = `${name}=; Max-Age=0; Path=/${d}`;
+    for (const d of domains) document.cookie = `${name}=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/${d}`;
   }
 }
