@@ -10,6 +10,9 @@ export function useRoute(): string[] {
   useEffect(() => {
     const on = () => setR(read());
     addEventListener("hashchange", on);
+    // The hash may have changed between the first render and this effect
+    // (e.g. a link opened while the app was still loading): re-read it once.
+    on();
     return () => removeEventListener("hashchange", on);
   }, []);
   return r;
