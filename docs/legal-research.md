@@ -57,8 +57,8 @@ URL-based tracking: <https://edpb.europa.eu/our-work-tools/our-documents/guideli
 Key points used in the design:
 - *Free*: real choice, no detriment for refusing; **cookie walls are not valid consent** (para. 39–41).
 - *Specific*: granularity per purpose; no bundling (para. 55 ff.).
-- *Informed*: identity of controller, each purpose, what data, right to withdraw, third-country transfers (para. 64).
-- *Unambiguous*: **scrolling/swiping is not consent**; pre-ticked boxes are not consent (para. 80–86).
+- *Informed*: identity of controller, each purpose, what data, right to withdraw, third-country transfers (section 3.3.1, minimum content).
+- *Unambiguous*: **scrolling/swiping is not consent**; pre-ticked boxes are not consent (section 3.4, "unambiguous indication").
 - *Withdrawal*: same interface, same ease (para. 113 ff.); demonstrate consent (para. 104 ff.) – keep records,
   do not retain them longer than necessary.
 - Refresh consent at appropriate intervals; no fixed period mandated.
