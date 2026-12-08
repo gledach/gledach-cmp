@@ -17,12 +17,15 @@ export interface AuthConfigEnv extends MailEnv {
   INVITE_ONLY?: string;
   /** Comma-separated e-mails allowed to create organizations; empty = every verified user. */
   ORG_CREATORS?: string;
+  /** Sign-in attempts per IP per minute (default 5). Only raised for local e2e runs. */
+  AUTH_SIGNIN_LIMIT?: string;
 }
 
 const PATH = "/api/auth";
 
 export function authOptions(env: AuthConfigEnv) {
   const mailer = createMailer(env);
+  const signInMax = Math.min(Math.max(parseInt(env.AUTH_SIGNIN_LIMIT || "5", 10) || 5, 1), 100);
   const orgCreators = (env.ORG_CREATORS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
   return {
     appName: "gledach CMP",
@@ -60,7 +63,7 @@ export function authOptions(env: AuthConfigEnv) {
       window: 60,
       max: 60,
       customRules: {
-        "/sign-in/email": { window: 60, max: 5 },
+        "/sign-in/email": { window: 60, max: signInMax },
         "/sign-up/email": { window: 3600, max: 10 },
         "/request-password-reset": { window: 3600, max: 5 },
         "/send-verification-email": { window: 3600, max: 5 },

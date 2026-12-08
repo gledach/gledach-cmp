@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>gledach CMP – live (real Worker)</title>
+  <!-- Loads the banner and config from the real Worker (wrangler dev on 127.0.0.1:8788, see e2e/start-worker.mjs). -->
+  <script src="http://127.0.0.1:8788/v1/banner/latest/gledach-cmp.js" data-site-id="e2e-site"></script>
+  <script type="text/plain" data-category="statistics" data-src="/fake-tracker.js"></script>
+</head>
+<body>
+  <h1>Live-Demo</h1>
+  <p>Diese Seite nutzt Konfiguration und Consent-Log des echten Workers.</p>
+  <button onclick="gledachCMP.openSettings()">Cookie-Einstellungen</button>
+</body>
+</html>
