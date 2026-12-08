@@ -38,7 +38,8 @@ describe("GET /v1/config/:siteId", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("Access-Control-Allow-Origin")).toBe(ORIGIN);
     expect(res.headers.get("ETag")).toBe('"3-2"');
-    expect(res.headers.get("Cache-Control")).toContain("public");
+    // Always revalidated → a publish in the dashboard is live on the next page view.
+    expect(res.headers.get("Cache-Control")).toBe("public, max-age=0, must-revalidate");
     const body = await res.json<Record<string, unknown>>();
     expect(body).toMatchObject({ siteId: SITE, configVersion: "3", policyVersion: "2", privacyUrl: "/datenschutz" });
   });
@@ -105,25 +106,9 @@ describe("POST /v1/consent", () => {
   });
 });
 
-describe("GET /v1/consent/:consentId (proof lookup)", () => {
-  it("requires the admin token", async () => {
-    const id = crypto.randomUUID();
-    expect((await call(new Request(`${base}/v1/consent/${id}?site=${SITE}`))).status).toBe(401);
-    expect((await call(new Request(`${base}/v1/consent/${id}?site=${SITE}`, { headers: { Authorization: "Bearer wrong" } }))).status).toBe(401);
-  });
-  it("returns the full history for a consent ID, oldest first", async () => {
-    const consentId = crypto.randomUUID();
-    await call(post(consentBody({ consentId })));
-    await call(post(consentBody({ consentId, method: "withdraw", choices: { necessary: true } })));
-    const res = await call(new Request(`${base}/v1/consent/${consentId}?site=${SITE}`, { headers: { Authorization: "Bearer test-admin-token" } }));
-    expect(res.status).toBe(200);
-    const body = await res.json<{ records: Array<{ method: string; choices: Record<string, boolean> }> }>();
-    expect(body.records.map((r) => r.method)).toEqual(["accept_all", "withdraw"]);
-    expect(body.records[1]!.choices.statistics).toBe(false);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-  });
-  it("404s for unknown IDs", async () => {
-    const res = await call(new Request(`${base}/v1/consent/${crypto.randomUUID()}?site=${SITE}`, { headers: { Authorization: "Bearer test-admin-token" } }));
+describe("removed legacy routes", () => {
+  it("no longer exposes the phase-1 bearer-token proof lookup (moved to the authenticated admin API)", async () => {
+    const res = await call(new Request(`${base}/v1/consent/${crypto.randomUUID()}?site=${SITE}`, { headers: { Authorization: "Bearer anything" } }));
     expect(res.status).toBe(404);
   });
 });
