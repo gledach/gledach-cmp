@@ -61,6 +61,11 @@ createServer((req, res) => {
     });
     return;
   }
+  if (p === "/sitemap.xml") {
+    const o = `http://${req.headers.host}`;
+    const urls = ["/", "/privacy.html", "/imprint.html"].map((u) => `<url><loc>${o}${u}</loc></url>`).join("");
+    return send(res, 200, `<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${urls}</urlset>`, { "Content-Type": "application/xml" });
+  }
   if (p === "/collect") {
     state.hits.push({ t: url.searchParams.get("t"), at: Date.now() });
     return send(res, 204, "", { "Set-Cookie": "_fa_srv=1; Path=/; Max-Age=3600" });

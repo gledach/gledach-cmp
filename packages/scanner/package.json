@@ -1,0 +1,25 @@
+{
+  "name": "@gledach/cmp-scanner",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Headless cookie/tracker scanner: finds what is set before and after consent, classifies it and generates a cookie declaration.",
+  "bin": {
+    "gledach-scan": "./bin/gledach-scan.mjs"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run",
+    "update-ocd": "node scripts/update-ocd.mjs"
+  },
+  "dependencies": {
+    "playwright": "1.65.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "esbuild": "0.28.2",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}
