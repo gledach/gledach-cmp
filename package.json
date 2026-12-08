@@ -1,0 +1,21 @@
+{
+  "name": "gledach-cmp",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Self-hosted consent management platform by gledach (Cloudflare Workers, EU data).",
+  "license": "UNLICENSED",
+  "packageManager": "pnpm@10.34.6",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "pnpm -r run build",
+    "size": "pnpm --filter @gledach/cmp-banner run size",
+    "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
+    "test:e2e": "playwright test",
+    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm test:e2e"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "typescript": "5.9.3"
+  }
+}

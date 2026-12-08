@@ -1,0 +1,20 @@
+{
+  "name": "@gledach/cmp-worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "gledach CMP API on Cloudflare Workers + D1 (EU jurisdiction).",
+  "scripts": {
+    "build": "node scripts/copy-banner.mjs && wrangler deploy --dry-run --outdir dist",
+    "dev": "node scripts/copy-banner.mjs && wrangler dev",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-pool-workers": "0.23.0",
+    "@cloudflare/workers-types": "5.20261207.1",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12",
+    "wrangler": "4.172.0"
+  }
+}
