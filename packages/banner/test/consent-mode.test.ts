@@ -33,7 +33,7 @@ describe("Google Consent Mode v2", () => {
 
   it("maps categories on update", () => {
     update(cfg, { necessary: true, preferences: false, statistics: true, marketing: false });
-    const last = Array.from(((window as W).dataLayer as IArguments[]).at(-1)!);
+    const last = Array.from(((window as W).dataLayer as IArguments[]).slice(-1)[0]!);
     expect(last.slice(0, 2)).toEqual(["consent", "update"]);
     expect(last[2]).toMatchObject({ analytics_storage: "granted", ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied" });
   });

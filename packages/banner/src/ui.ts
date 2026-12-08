@@ -177,7 +177,7 @@ export class Ui {
         for (const s of svcs) {
           const lang = document.documentElement.lang?.slice(0, 2) || "en";
           const purpose = s.purpose?.[lang] || s.purpose?.en || "";
-          ul.append(h("li", {}, h("strong", {}, s.name), s.provider ? ` – ${t("provider")}: ${s.provider}` : "", purpose ? ` – ${purpose}` : "", s.thirdCountry ? ` – ${t("outsideEu")}` : ""));
+          ul.append(h("li", {}, h("strong", {}, s.name), s.provider ? ` – ${t("provider")}: ${s.provider}` : "", purpose ? ` – ${purpose}` : "", s.duration ? ` – ${t("duration")}: ${s.duration}` : "", s.thirdCountry ? ` – ${t("outsideEu")}` : ""));
         }
         block.append(ul);
       }

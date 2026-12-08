@@ -63,7 +63,7 @@ describe("createCMP", () => {
     expect(body).toMatchObject({ siteId: "demo", consentId: rec.id, policyVersion: "p1", choices: rec.c, gpc: false });
     const dl = (window as unknown as { dataLayer: IArguments[] }).dataLayer.map((a) => Array.from(a));
     expect(dl[0]!.slice(0, 2)).toEqual(["consent", "default"]);
-    expect(dl.at(-1)!.slice(0, 2)).toEqual(["consent", "update"]);
+    expect(dl.slice(-1)[0]!.slice(0, 2)).toEqual(["consent", "update"]);
     expect(shadow().querySelector(".fab")!.hasAttribute("hidden")).toBe(false);
   });
 

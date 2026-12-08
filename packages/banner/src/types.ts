@@ -20,6 +20,8 @@ export interface ServiceConfig {
   privacyUrl?: string;
   /** Cookie names/prefixes (`_ga*`) this service sets; removed on withdrawal. */
   cookies?: string[];
+  /** Storage duration shown to users (Planet49: duration + third-party access must be disclosed), e.g. "2 Jahre". */
+  duration?: string;
 }
 
 export interface CmpConfig {
