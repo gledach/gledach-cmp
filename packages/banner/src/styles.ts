@@ -1,13 +1,17 @@
 import type { CmpConfig } from "./types";
 
+// Theme values come from (validated) config, but are injected into CSS → whitelist again client-side.
+const COLOR = /^(#[\da-f]{3,8}|rgba?\([\d\s.,]+\))$/i;
+const ok = (v: string | undefined, re: RegExp, d: string) => (v && re.test(v) ? v : d);
+
 export function css(theme: CmpConfig["theme"] = {}): string {
   const v = {
-    primary: theme.primary || "#1f3a5f",
-    primaryText: theme.primaryText || "#ffffff",
-    bg: theme.background || "#ffffff",
-    text: theme.text || "#1a1a1a",
-    radius: theme.radius || "10px",
-    font: theme.font || "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif",
+    primary: ok(theme.primary, COLOR, "#1f3a5f"),
+    primaryText: ok(theme.primaryText, COLOR, "#ffffff"),
+    bg: ok(theme.background, COLOR, "#ffffff"),
+    text: ok(theme.text, COLOR, "#1a1a1a"),
+    radius: ok(theme.radius, /^\d{1,2}(px|rem|em)$/, "10px"),
+    font: ok(theme.font, /^[\w\s,'"-]{1,120}$/, "system-ui,-apple-system,'Segoe UI',Roboto,sans-serif"),
   };
   return `:host{all:initial;--p:${v.primary};--pt:${v.primaryText};--bg:${v.bg};--t:${v.text};--r:${v.radius};font-family:${v.font};color:var(--t)}
 *{box-sizing:border-box}

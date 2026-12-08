@@ -20,6 +20,9 @@ function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, 
   return e;
 }
 
+/** Only http(s) or same-site relative links (no javascript:/data: URLs from config). */
+const safeUrl = (u?: string): u is string => !!u && /^(https?:\/\/|\/(?!\/))/i.test(u);
+
 const FOCUSABLE = 'button:not([disabled]),a[href],input:not([disabled]),[tabindex]:not([tabindex="-1"])';
 
 /** Shadow-DOM banner + preference center + floating re-open button. */
@@ -121,8 +124,8 @@ export class Ui {
 
   private links(): El {
     const box = h("div", { class: "links" });
-    if (this.cfg.privacyUrl) box.append(h("a", { href: this.cfg.privacyUrl }, this.t("privacy")));
-    if (this.cfg.imprintUrl) box.append(h("a", { href: this.cfg.imprintUrl }, this.t("imprint")));
+    if (safeUrl(this.cfg.privacyUrl)) box.append(h("a", { href: this.cfg.privacyUrl }, this.t("privacy")));
+    if (safeUrl(this.cfg.imprintUrl)) box.append(h("a", { href: this.cfg.imprintUrl }, this.t("imprint")));
     return box;
   }
 
