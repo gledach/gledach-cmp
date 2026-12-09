@@ -245,4 +245,4 @@ Optional: put Cloudflare Access in front of `/admin*` and `/api/auth*` (see docs
 
 ## License
 
-Proprietary © gledach. All rights reserved (licence for client use to be decided).
+© 2026 gledach. Dual-licensed: [AGPL-3.0-only](LICENSE) with an attribution term (see [NOTICE](NOTICE)), or a [commercial license](COMMERCIAL.md) from gledach for closed-source, white-label or hosted use without publishing changes. Third-party components keep their own licenses (e.g. Open Cookie Database, Apache-2.0).

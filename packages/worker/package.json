@@ -23,5 +23,7 @@
   "dependencies": {
     "better-auth": "1.7.30",
     "kysely": "0.29.9"
-  }
+  },
+  "license": "AGPL-3.0-only",
+  "author": "gledach <https://gledach.de>"
 }

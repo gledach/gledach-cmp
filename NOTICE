@@ -1,0 +1,21 @@
+gledach CMP
+Copyright (C) 2026 gledach – https://gledach.de
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License version 3 (AGPL-3.0-only), see LICENSE.
+
+Additional terms under AGPL-3.0 Section 7(b) (author attribution):
+  Anyone who conveys this program or a modified version of it, or makes it available to users over a
+  network, must preserve this NOTICE file and the attribution
+      "gledach CMP by gledach – https://gledach.de"
+  in the program's Appropriate Legal Notices (for example the dashboard's About/footer area and the
+  documentation). The attribution may be shown in small, unobtrusive type.
+
+Commercial licensing:
+  If you cannot or do not want to comply with the AGPL-3.0 (for example, you want to keep your changes
+  private, offer the software as a closed hosted service, or remove the attribution), a separate
+  commercial license is available from gledach. See COMMERCIAL.md.
+
+Third-party components keep their own licenses, including:
+  - Open Cookie Database (Apache-2.0), packages/scanner/data/OCD-LICENSE and NOTICE.md
+  - npm dependencies as listed in each package.json (e.g. better-auth, preact: MIT)

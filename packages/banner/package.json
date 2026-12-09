@@ -16,5 +16,7 @@
     "happy-dom": "20.14.6",
     "typescript": "5.9.3",
     "vitest": "4.1.12"
-  }
+  },
+  "license": "AGPL-3.0-only",
+  "author": "gledach <https://gledach.de>"
 }
