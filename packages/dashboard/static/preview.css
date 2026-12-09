@@ -1,3 +1,10 @@
-body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#333;background:#f4f5f7}
+html{height:100%}body{min-height:100%;position:relative;font:15px/1.5 system-ui,sans-serif;color:#333;background:#f4f5f7}
 .page{max-width:640px;margin:24px auto;padding:0 16px}
 h1{font-size:22px}
+
+.site{position:sticky;top:0;display:flex;justify-content:space-between;align-items:center;padding:12px 24px;background:#fff;border-bottom:1px solid #e3e6ea;font-weight:700}
+.site span{display:flex;gap:16px;font-weight:400;font-size:13.5px;color:#667}
+.site i{width:18px;height:18px;border-radius:50%;background:#2f5d50;display:inline-block;vertical-align:-4px;margin-right:8px}
+.hero2{margin:28px 0 16px;height:120px;border-radius:12px;background:linear-gradient(135deg,#cfe3d6,#8fb9a3 55%,#2f5d50)}
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.cols div{height:70px;border:1px solid #e3e6ea;border-radius:10px;background:#fff}

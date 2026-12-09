@@ -1,6 +1,6 @@
 export type Dict = Record<string, string>;
 
-const de: Dict = {
+export const de: Dict = {
   title: "Datenschutz-Einstellungen",
   intro:
     "Mit Ihrer Einwilligung speichern bzw. lesen wir Informationen auf Ihrem Gerät (Cookies u. Ä.) und verarbeiten personenbezogene Daten für folgende Zwecke:",
@@ -40,7 +40,7 @@ const de: Dict = {
   embedAlways: "{name} immer erlauben",
 };
 
-const en: Dict = {
+export const en: Dict = {
   title: "Privacy settings",
   intro:
     "With your consent we store or read information on your device (cookies etc.) and process personal data for the following purposes:",

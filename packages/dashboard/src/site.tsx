@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "preact/hooks";
+import { de as deTexts, en as enTexts } from "../../banner/src/i18n";
 import { ApiError, del, get, orgApi, post, put, type LogRecord, type Org, type Service, type Site, type SiteConfig, type Stats, type Version } from "./api";
 import { CATEGORIES, fmtDate, mergeDeclaration, OPTIONAL_CATEGORIES, parseOrigins, previewConfig, TEXT_KEYS } from "./lib";
 import { go } from "./router";
+
+// Built-in banner texts, shown as placeholders: an empty field means "use the default".
+const DEFAULT_TEXTS: Record<"de" | "en", Record<string, string>> = { de: deTexts, en: enTexts };
 
 const TABS = [
   ["general", "General"],
@@ -168,9 +172,9 @@ function Texts({ draft, edit, readOnly }: { draft: SiteConfig; edit: (p: Partial
               {(["de", "en"] as const).map((l) => (
                 <td>
                   {k === "intro" ? (
-                    <textarea name={`${l}.${k}`} rows={3} disabled={readOnly} value={texts[l]?.[k] || ""} onInput={(e) => setText(l, k, (e.target as HTMLTextAreaElement).value)} />
+                    <textarea name={`${l}.${k}`} rows={3} disabled={readOnly} placeholder={DEFAULT_TEXTS[l][k]} value={texts[l]?.[k] || ""} onInput={(e) => setText(l, k, (e.target as HTMLTextAreaElement).value)} />
                   ) : (
-                    <input name={`${l}.${k}`} disabled={readOnly} value={texts[l]?.[k] || ""} onInput={(e) => setText(l, k, (e.target as HTMLInputElement).value)} />
+                    <input name={`${l}.${k}`} disabled={readOnly} placeholder={DEFAULT_TEXTS[l][k]} value={texts[l]?.[k] || ""} onInput={(e) => setText(l, k, (e.target as HTMLInputElement).value)} />
                   )}
                 </td>
               ))}
