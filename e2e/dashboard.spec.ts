@@ -7,7 +7,8 @@ import { totp } from "./totp";
  * Different hosts (127.0.0.1 vs localhost) → dashboard and website have separate cookie jars, like production.
  */
 const W = "http://127.0.0.1:8788";
-const LIVE = "http://localhost:4173/live.html";
+const DEMO_PORT = Number(process.env.DEMO_PORT || 4173);
+const LIVE = `http://localhost:${DEMO_PORT}/live.html`;
 const PASSWORD = "e2e-password-long-enough";
 const OWNER = `owner-${Date.now()}@e2e.test`;
 
@@ -62,7 +63,7 @@ test("sign up → verify e-mail → create organization → create site", async 
   const form = page.getByTestId("new-site-form");
   await form.getByLabel("Name").fill("E2E Shop");
   await form.getByLabel("Site ID").fill("e2e-site");
-  await form.getByLabel("Allowed origins").fill("http://localhost:4173");
+  await form.getByLabel("Allowed origins").fill(`http://localhost:${DEMO_PORT}`);
   await form.getByRole("button", { name: "Create" }).click();
   await expect(page.getByRole("heading", { name: "E2E Shop" })).toBeVisible();
   await expect(page.getByTestId("snippet")).toContainText('data-site-id="e2e-site"');

@@ -13,12 +13,12 @@ execFileSync(wrangler, ["d1", "migrations", "apply", "DB", "--local", "--persist
 const vars = {
   BETTER_AUTH_SECRET: randomBytes(32).toString("base64url"),
   CONSENT_PEPPER: randomBytes(32).toString("base64url"),
-  BETTER_AUTH_URL: "http://127.0.0.1:8788",
+  BETTER_AUTH_URL: `http://127.0.0.1:${process.env.E2E_WORKER_PORT || "8788"}`,
   MAIL_TRANSPORT: "dev-outbox",
   // All browser requests come from 127.0.0.1; the default (5/min) is covered by the Worker unit tests.
   AUTH_SIGNIN_LIMIT: "50",
 };
-const args = ["dev", "--port", "8788", "--ip", "127.0.0.1", "--persist-to", state, "--show-interactive-dev-session=false"];
+const args = ["dev", "--port", process.env.E2E_WORKER_PORT || "8788", "--ip", "127.0.0.1", "--persist-to", state, "--show-interactive-dev-session=false"];
 for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);
 const child = spawn(wrangler, args, { cwd, stdio: "inherit", env: { ...process.env, WRANGLER_SEND_METRICS: "false" } });
 const stop = () => child.kill("SIGTERM");

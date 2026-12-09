@@ -1,9 +1,9 @@
-// Demo + test server for gledach CMP (no dependencies). Mimics the Worker API for e2e tests.
+// Demo + test server for gledach CMP (no dependencies). Mimics the Worker API for e2e tests. Port: DEMO_PORT (or PORT), default 4173.
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
 import { extname, join } from "node:path";
 
-const PORT = Number(process.env.PORT || 4173);
+const PORT = Number(process.env.DEMO_PORT || process.env.PORT || 4173);
 const here = new URL(".", import.meta.url).pathname;
 const bannerPath = new URL("../../packages/banner/dist/gledach-cmp.js", import.meta.url).pathname;
 
