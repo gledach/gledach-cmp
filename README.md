@@ -19,18 +19,23 @@ optimises them. Nothing is deployed.
 |---|---|
 | ![Consent banner, first layer in German, on the Café Lindenhof example site: purposes, services used, third-country note, and equally styled “Alle ablehnen” and “Alle akzeptieren” buttons plus “Einstellungen”](docs/screenshots/banner-de.png) | ![Consent banner, first layer in English: “Reject all” and “Accept all” with identical styling plus “Settings”](docs/screenshots/banner-en.png) |
 
+![Admin dashboard – Theme & preview: colour, radius and font controls on the left, live preview of the draft banner on a sample page on the right](docs/screenshots/dashboard-editor.png)
+
+<details>
+<summary><b>Banner: settings layer, embed placeholders, GPC, mobile</b></summary>
+
 | Settings layer with categories | YouTube / Google Maps placeholders |
 |---|---|
 | ![Settings layer with switches for Necessary (always on), Preferences, Statistics and Marketing & external media, listing the services per category; buttons “Alle ablehnen”, “Auswahl speichern”, “Alle akzeptieren”](docs/screenshots/banner-settings.png) | ![YouTube and Google Maps embeds blocked by privacy placeholders with “Inhalt laden” and “YouTube immer erlauben”; floating privacy-settings button bottom left](docs/screenshots/embed-placeholder.png) |
 
-![Admin dashboard – Theme & preview: colour, radius and font controls on the left, live preview of the draft banner on a sample page on the right](docs/screenshots/dashboard-editor.png)
-
-**More screenshots**
-
-
 | Global Privacy Control notice | Mobile banner (390 × 844) |
 |---|---|
 | ![First layer with the Global Privacy Control notice: marketing stays off unless explicitly enabled in the settings](docs/screenshots/banner-gpc.png) | <img src="docs/screenshots/banner-mobile.png" width="300" alt="Consent banner on a mobile viewport: stacked full-width buttons “Alle ablehnen”, “Alle akzeptieren”, “Einstellungen”"> |
+
+</details>
+
+<details>
+<summary><b>Dashboard: login, texts, consent log, stats</b></summary>
 
 | Dashboard login | Dashboard – texts (DE/EN) |
 |---|---|
@@ -39,6 +44,8 @@ optimises them. Nothing is deployed.
 | Consent log & proof-of-consent export | Stats (aggregates only) |
 |---|---|
 | ![Consent log filtered by one consent ID: the visitor accepted all, later changed to a custom selection; JSON and CSV proof-of-consent export buttons](docs/screenshots/dashboard-consent-log.png) | ![Stats: bar charts for accept all / reject all / custom rates and opt-in per category, aggregates only](docs/screenshots/dashboard-stats.png) |
+
+</details>
 
 
 ## What's inside
