@@ -14,7 +14,8 @@
     "typecheck": "pnpm -r run typecheck && tsc -p e2e/tsconfig.json",
     "test": "pnpm -r run test",
     "test:e2e": "playwright test",
-    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm test:e2e"
+    "check": "pnpm build && pnpm typecheck && pnpm test && pnpm test:e2e",
+    "screenshots": "node scripts/screenshots.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",

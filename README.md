@@ -7,6 +7,40 @@ built by [gledach](https://gledach.de) on Cloudflare Workers with consent record
 > consent. Compliance of a concrete website also depends on its configuration, texts, privacy policy and embedded
 > services. Have a lawyer or data protection officer review your setup before relying on it commercially.
 
+## Screenshots
+
+Shown on a fictional example site (“Café Lindenhof”, [`examples/showcase`](examples/showcase)) with seeded demo data
+(fake account `owner@example.com`, pseudonymous consent IDs). Regenerate them with `pnpm screenshots`
+([`scripts/screenshots.mjs`](scripts/screenshots.mjs)): it starts the example site and the real Worker with a fresh
+local D1 on free ports, seeds the demo data through the APIs, captures the PNGs with Playwright at 2× pixel density and
+optimises them. Nothing is deployed.
+
+| Banner – first layer (German) | Banner – first layer (English) |
+|---|---|
+| ![Consent banner, first layer in German, on the Café Lindenhof example site: purposes, services used, third-country note, and equally styled “Alle ablehnen” and “Alle akzeptieren” buttons plus “Einstellungen”](docs/screenshots/banner-de.png) | ![Consent banner, first layer in English: “Reject all” and “Accept all” with identical styling plus “Settings”](docs/screenshots/banner-en.png) |
+
+| Settings layer with categories | YouTube / Google Maps placeholders |
+|---|---|
+| ![Settings layer with switches for Necessary (always on), Preferences, Statistics and Marketing & external media, listing the services per category; buttons “Alle ablehnen”, “Auswahl speichern”, “Alle akzeptieren”](docs/screenshots/banner-settings.png) | ![YouTube and Google Maps embeds blocked by privacy placeholders with “Inhalt laden” and “YouTube immer erlauben”; floating privacy-settings button bottom left](docs/screenshots/embed-placeholder.png) |
+
+![Admin dashboard – Theme & preview: colour, radius and font controls on the left, live preview of the draft banner on a sample page on the right](docs/screenshots/dashboard-editor.png)
+
+**More screenshots**
+
+
+| Global Privacy Control notice | Mobile banner (390 × 844) |
+|---|---|
+| ![First layer with the Global Privacy Control notice: marketing stays off unless explicitly enabled in the settings](docs/screenshots/banner-gpc.png) | <img src="docs/screenshots/banner-mobile.png" width="300" alt="Consent banner on a mobile viewport: stacked full-width buttons “Alle ablehnen”, “Alle akzeptieren”, “Einstellungen”"> |
+
+| Dashboard login | Dashboard – texts (DE/EN) |
+|---|---|
+| ![Dashboard sign-in form with e-mail and password](docs/screenshots/dashboard-login.png) | ![Dashboard texts editor: privacy/imprint URLs, default language, categories shown, and a table of banner texts in German and English with the built-in defaults as placeholders](docs/screenshots/dashboard-texts.png) |
+
+| Consent log & proof-of-consent export | Stats (aggregates only) |
+|---|---|
+| ![Consent log filtered by one consent ID: the visitor accepted all, later changed to a custom selection; JSON and CSV proof-of-consent export buttons](docs/screenshots/dashboard-consent-log.png) | ![Stats: bar charts for accept all / reject all / custom rates and opt-in per category, aggregates only](docs/screenshots/dashboard-stats.png) |
+
+
 ## What's inside
 
 | Package | What |
